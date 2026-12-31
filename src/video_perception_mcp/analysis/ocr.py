@@ -9,6 +9,7 @@ Coordinates are returned normalized to the full frame, origin top-left.
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
@@ -61,6 +62,26 @@ class AppleVisionOCR:
         return out
 
 
+# Language tags (BCP 47, as Apple Vision takes them) -> Tesseract language pack names.
+_TESSERACT_PACKS = {
+    "ar": "ara", "cs": "ces", "da": "dan", "de": "deu", "el": "ell", "en": "eng", "es": "spa", "fi": "fin",
+    "fr": "fra", "he": "heb", "hi": "hin", "hu": "hun", "it": "ita", "ja": "jpn", "ko": "kor", "nb": "nor",
+    "nl": "nld", "no": "nor", "pl": "pol", "pt": "por", "ro": "ron", "ru": "rus", "sv": "swe", "th": "tha",
+    "tr": "tur", "uk": "ukr", "vi": "vie", "zh": "chi_sim", "zh-hans": "chi_sim", "zh-hant": "chi_tra",
+}
+
+
+def tesseract_languages(tags: list[str]) -> str:
+    """Tesseract's ``-l`` value for language tags: ['en-US', 'de-DE'] -> 'eng+deu'. Pack names pass through."""
+    packs = []
+    for tag in tags:
+        if not re.fullmatch(r"[A-Za-z]{2,}(?:[-_][A-Za-z0-9]+)*", tag):
+            raise ValueError(f"Not a language tag: {tag!r}. Use e.g. 'de-DE'.")
+        parts = tag.lower().split("-")
+        packs.append(_TESSERACT_PACKS.get("-".join(parts[:2])) or _TESSERACT_PACKS.get(parts[0], parts[0]))
+    return "+".join(dict.fromkeys(packs))
+
+
 class TesseractOCR:
     name = "tesseract"
 
@@ -71,7 +92,8 @@ class TesseractOCR:
 
     def recognize(self, img: np.ndarray, languages: list[str] | None = None) -> list[dict]:
         png = encode_image(img, "png")
-        args = [self.bin, "stdin", "stdout", "--psm", "11", "tsv"]
+        lang = ["-l", tesseract_languages(languages)] if languages else []
+        args = [self.bin, "stdin", "stdout", *lang, "--psm", "11", "tsv"]
         res = subprocess.run(args, input=png, capture_output=True, timeout=60, check=False)  # noqa: S603
         if res.returncode != 0:
             raise RuntimeError(res.stderr.decode(errors="replace")[:300])

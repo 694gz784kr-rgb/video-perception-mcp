@@ -16,6 +16,7 @@ what is missing.
 | `The visual index ... is still being built` | Long video indexing in the background. | Poll `get_processing_status`; `get_frame`/`get_frames` already work. |
 | `transcribe_audio` slow the first time | It downloads the whisper model. | Use `model="base"` or `"tiny"` for speed; the model is cached afterwards. |
 | OCR unavailable | pyobjc Vision bindings not installed (macOS) or no Tesseract. | `uv sync --extra ocr` on macOS; `brew install tesseract` elsewhere. |
+| OCR loses umlauts or accents (Tesseract) | Text is read as English unless a language is given. | Install the language pack (German on Debian/Ubuntu: `sudo apt install tesseract-ocr-deu`) and pass `languages`, e.g. `["de-DE"]`. |
 | Small text not read | Too few pixels per character. | `read_screen_text(..., crop={...}, upscale=2)`. |
 | `analyze_video`: `Not sent to any external service` | Cloud is disabled, no key, or upload not authorized. | Set `VIDEO_PERCEPTION_ALLOW_CLOUD=1` and `GEMINI_API_KEY`; for local files pass `authorize_upload=true` after asking the user. |
 | Gemini model not found | Model names change. | Set `VIDEO_PERCEPTION_GEMINI_MODEL` to a current model id from Google's model list. |

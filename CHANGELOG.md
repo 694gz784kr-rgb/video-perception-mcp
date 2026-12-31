@@ -14,6 +14,12 @@ All notable changes to this project are listed here. Versions follow
   Built with `uv_build` 0.14. Building the package yourself with `uv build` needs a recent `uv`
   (tested with 0.14.0; 0.10.4 fails). Installing with `pip` or `uvx` is not affected.
 
+### Fixed
+- `read_screen_text` now passes `languages` on to Tesseract. Before, Tesseract always read text as
+  English, so "Größe prüfen" came back as "GroBe prufen" even with `languages=["de-DE"]`. The language
+  pack must be installed (for German: `tesseract-ocr-deu`). Text already read with `languages` stays
+  cached; clear that video with `clear_video_cache` to read it again. macOS (Apple Vision) is not affected.
+
 ## [1.9.0] - 2026-12-29
 
 ### Changed
